@@ -9,7 +9,7 @@ induced path would have an induced prefix on 115 vertices.
 
 ![Orthographic 3D view of the 114-vertex path](preview-3d.svg)
 
-[Download the interactive viewer](https://raw.githubusercontent.com/aeskod/snake-6x6x6/main/viewer.html) and open it in a browser to rotate the path and step through it.
+[Download the interactive viewer](https://raw.githubusercontent.com/aeskod/snake-in-cube/main/viewer.html) and open it in a browser to rotate the path and step through it.
 
 ## Layer view
 
