@@ -3,20 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>6 × 6 × 6 Grid | Induced Path</title>
+  <script>
+    (() => {
+      let saved = null;
+      try { saved = localStorage.getItem("snake-viewer-theme"); } catch (error) {}
+      const theme = saved === "light" || saved === "dark"
+        ? saved
+        : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <style>
     :root {
       color-scheme: light;
+      --background: #ffffff;
+      --panel: #ffffff;
+      --stage: #ffffff;
+      --line: #b8bcc2;
+      --text: #222222;
+      --muted: #444444;
+      --canvas-bg: #ffffff;
+      --start: #000004;
+      --end: #fcfdbf;
+      --focus: #222222;
       font-family: system-ui, sans-serif;
-      color: #222;
-      background: #fff;
     }
-    body { margin: 1.25rem; }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --background: #1a1a1a;
+      --panel: #222222;
+      --stage: #1a1a1a;
+      --line: #383838;
+      --text: #f2f2f2;
+      --muted: #b5b5b5;
+      --canvas-bg: #1a1a1a;
+      --focus: #ffffff;
+    }
+    body {
+      margin: 1.25rem;
+      background: var(--background);
+      color: var(--text);
+    }
     main { max-width: 72rem; margin: 0 auto; }
+    .title-row {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: .5rem 1rem;
+    }
     h1 { font-size: 1.65rem; margin: 0 0 .35rem; }
     h2 { font-size: 1rem; margin: 0; }
-    header p { margin: 0; color: #444; }
+    header p { margin: 0; color: var(--muted); }
     .workspace {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem);
@@ -24,33 +61,43 @@
       margin-top: 1.25rem;
       align-items: start;
     }
-    .stage { border: 1px solid #b8bcc2; }
+    .stage { border: 1px solid var(--line); background: var(--stage); }
     .stage-top, .stage-bottom {
       display: flex; flex-wrap: wrap; align-items: center;
       justify-content: space-between; gap: .5rem 1rem; padding: .55rem .75rem;
     }
-    .stage-top { border-bottom: 1px solid #d8dbe0; }
-    .stage-bottom { border-top: 1px solid #d8dbe0; color: #444; font-size: .85rem; }
+    .stage-top { border-bottom: 1px solid var(--line); }
+    .stage-bottom { border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
     canvas {
       display: block; width: 100%; height: clamp(19rem, 54vw, 36rem);
-      background: #fff; cursor: grab; touch-action: none;
+      background: var(--canvas-bg); cursor: grab; touch-action: none;
     }
     canvas.dragging { cursor: grabbing; }
     canvas:focus-visible { outline-offset: -3px; }
-    .panel { border: 1px solid #b8bcc2; padding: .8rem; }
+    .panel { border: 1px solid var(--line); background: var(--panel); padding: .8rem; }
     .panel h2 { margin-bottom: .8rem; }
     .range-value { display: block; margin: .2rem 0; font-variant-numeric: tabular-nums; }
     input[type="range"] { width: 100%; margin: .25rem 0 .6rem; }
     .steps { display: flex; gap: .4rem; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .legend {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center; gap: .5rem; margin-top: .9rem;
+      color: var(--muted); font-size: .78rem;
+    }
+    .legend-bar {
+      height: .55rem; border: 1px solid var(--line); border-radius: 999px;
+      background: linear-gradient(90deg, #000004, #0a0822, #1d1147, #36106b, #51127c, #6a1c81, #832681, #9c2e7f, #b73779, #cf4070, #e55064, #f4695c, #fb8761, #fea571, #fec287, #fde0a1, #fcfdbf);
+    }
     dl {
       display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem .5rem;
-      margin: 1rem 0 0; padding-top: .7rem; border-top: 1px solid #d8dbe0; font-size: .875rem;
+      margin: 1rem 0 0; padding-top: .7rem; border-top: 1px solid var(--line); font-size: .875rem;
     }
     dt { display: flex; align-items: center; gap: .4rem; }
     dd { margin: 0; font-family: ui-monospace, monospace; }
-    .swatch { display: inline-block; flex: 0 0 .5rem; height: .5rem; border-radius: 50%; }
-    .start { background: #373d45; }
-    .end { background: #185b88; }
+    .swatch { display: inline-block; flex: 0 0 .5rem; height: .5rem; border: 1px solid var(--line); border-radius: 50%; }
+    .start { background: var(--start); }
+    .end { background: var(--end); }
     noscript { display: block; padding-top: 1rem; }
     @media (max-width: 44rem) {
       body { margin: .75rem; }
@@ -62,7 +109,10 @@
 <body>
   <main>
     <header>
-      <h1>Induced path in the 6 × 6 × 6 grid</h1>
+      <div class="title-row">
+        <h1>Induced path in the 6 × 6 × 6 grid</h1>
+        <button id="theme-toggle" type="button" aria-label="Switch color theme"><span id="theme-label">☀ Light</span></button>
+      </div>
       <p>An induced path through 114 cells. Two occupied cells share a face exactly when they are consecutive along the path.</p>
     </header>
 
@@ -89,6 +139,11 @@
         <div class="steps">
           <button id="previous" type="button">Previous</button>
           <button id="next" type="button" disabled>Next</button>
+        </div>
+        <div class="legend" role="img" aria-label="Path color scale from dark purple at the start to pale yellow at the end">
+          <span aria-hidden="true">Start</span>
+          <span class="legend-bar" aria-hidden="true"></span>
+          <span aria-hidden="true">End</span>
         </div>
         <dl>
           <dt><span class="swatch start" aria-hidden="true"></span>Start</dt>
@@ -226,19 +281,87 @@
     const slider = byId("step");
     const previous = byId("previous");
     const next = byId("next");
-    const startColor = "#373d45";
-    const endColor = "#185b88";
     const defaultYaw = 0.69;
     const defaultPitch = 0.43;
     const axisNames = ["x", "y", "z"];
-    const axisColors = ["#555", "#555", "#555"];
+    const themeKey = "snake-viewer-theme";
+    const root = document.documentElement;
+    const themeToggle = byId("theme-toggle");
+    const themeLabel = byId("theme-label");
+    const themePalettes = {
+      light: {
+        gridRgb: "94, 103, 114",
+        gridBorderAlpha: .57,
+        gridLineAlpha: .24,
+        halo: "#232323",
+        labelBackground: "#ffffff",
+        labelText: "#222222",
+        axes: ["#b43c45", "#2c7a4b", "#2f5f9e"],
+      },
+      dark: {
+        gridRgb: "170, 170, 170",
+        gridBorderAlpha: .3,
+        gridLineAlpha: .14,
+        halo: null,
+        labelBackground: "#1a1a1a",
+        labelText: "#f2f2f2",
+        axes: ["#ffac94", "#82e2a8", "#a4c9ff"],
+      },
+    };
+    const magmaStops = [
+      [0.0000, "#000004"],
+      [0.0627, "#0a0822"],
+      [0.1255, "#1d1147"],
+      [0.1882, "#36106b"],
+      [0.2510, "#51127c"],
+      [0.3137, "#6a1c81"],
+      [0.3765, "#832681"],
+      [0.4392, "#9c2e7f"],
+      [0.5020, "#b73779"],
+      [0.5608, "#cf4070"],
+      [0.6235, "#e55064"],
+      [0.6863, "#f4695c"],
+      [0.7490, "#fb8761"],
+      [0.8118, "#fea571"],
+      [0.8745, "#fec287"],
+      [0.9373, "#fde0a1"],
+      [1.0000, "#fcfdbf"],
+    ];
+    const hexToRgb = (hex) => [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16));
+    const magmaRgb = magmaStops.map(([position, hex]) => ({ position, rgb: hexToRgb(hex) }));
     let yaw = defaultYaw;
     let pitch = defaultPitch;
     let count = path.length;
     let drag = null;
 
+    const currentTheme = () => root.dataset.theme === "dark" ? "dark" : "light";
     const coordinates = (point) => "(" + point.join(", ") + ")";
-    const pathColors = path.map(() => "#273746");
+
+    function magmaColor(fraction) {
+      const position = Math.max(0, Math.min(1, fraction));
+      for (let index = 1; index < magmaRgb.length; index += 1) {
+        const lower = magmaRgb[index - 1];
+        const upper = magmaRgb[index];
+        if (position <= upper.position) {
+          const mix = (position - lower.position) / (upper.position - lower.position);
+          const channels = lower.rgb.map((value, channel) => Math.round(value + (upper.rgb[channel] - value) * mix));
+          return "rgb(" + channels.join(", ") + ")";
+        }
+      }
+      return "rgb(" + magmaRgb.at(-1).rgb.join(", ") + ")";
+    }
+
+    const pathColors = path.map((_, index) => magmaColor(index / (path.length - 1)));
+
+    function applyTheme(theme, persist = true) {
+      root.dataset.theme = theme;
+      themeToggle.setAttribute("aria-label", "Switch to " + (theme === "dark" ? "light" : "dark") + " theme");
+      themeLabel.textContent = theme === "dark" ? "☾ Dark" : "☀ Light";
+      if (persist) {
+        try { localStorage.setItem(themeKey, theme); } catch (error) {}
+      }
+      draw();
+    }
 
     function line(from, to, color, width) {
       context.beginPath();
@@ -254,9 +377,11 @@
       context.arc(point.x, point.y, radius, 0, Math.PI * 2);
       context.fillStyle = fill;
       context.fill();
-      context.strokeStyle = border;
-      context.lineWidth = borderWidth;
-      context.stroke();
+      if (borderWidth > 0) {
+        context.strokeStyle = border;
+        context.lineWidth = borderWidth;
+        context.stroke();
+      }
     }
 
     function draw() {
@@ -274,6 +399,7 @@
       context.clearRect(0, 0, width, height);
       context.lineCap = "round";
       context.lineJoin = "round";
+      const theme = themePalettes[currentTheme()];
 
       const scale = Math.min(width * .104, height * .105);
       const cosYaw = Math.cos(yaw);
@@ -302,8 +428,8 @@
           const b = [0, 0, 0];
           a[face] = b[face] = far;
           const border = Math.abs(i) === 3;
-          const alpha = (border ? .57 : .24) * opacity;
-          const color = "rgba(94, 103, 114, " + alpha + ")";
+          const alpha = (border ? theme.gridBorderAlpha : theme.gridLineAlpha) * opacity;
+          const color = "rgba(" + theme.gridRgb + ", " + alpha + ")";
           a[fixed] = b[fixed] = i;
           a[varying] = -3;
           b[varying] = 3;
@@ -327,10 +453,10 @@
       marks.sort((a, b) => a.depth - b.depth || Number(a.kind === "vertex") - Number(b.kind === "vertex"));
       for (const mark of marks) {
         if (mark.kind === "edge") {
-          line(mark.from, mark.to, "#fff", radius + 1.4);
+          if (theme.halo) line(mark.from, mark.to, theme.halo, radius + 1.4);
           line(mark.from, mark.to, mark.color, Math.max(1.5, radius * .62));
         } else {
-          dot(mark.from, radius * .73, mark.color, "#fff", .8);
+          dot(mark.from, radius * .73, mark.color, theme.halo || mark.color, theme.halo ? .8 : 0);
         }
       }
 
@@ -338,19 +464,21 @@
         const textWidth = context.measureText(label).width;
         const x = Math.max(7, Math.min(width - textWidth - 15, point.x + (side < 0 ? -textWidth - 26 : 18)));
         const y = Math.max(15, Math.min(height - 13, point.y + (side < 0 ? -12 : 12)));
-        line(point, { x: x + (side < 0 ? textWidth + 7 : 1), y }, color, 1.2);
-        dot(point, radius + 2, "#fff", color, 2);
-        context.fillStyle = "#fff";
+        const anchor = { x: x + (side < 0 ? textWidth + 7 : 1), y };
+        if (theme.halo) line(point, anchor, theme.halo, 3);
+        line(point, anchor, color, 1.2);
+        dot(point, radius + 2, color, theme.halo || color, theme.halo ? 2 : 0);
+        context.fillStyle = theme.labelBackground;
         context.fillRect(x - 3, y - 9, textWidth + 12, 18);
-        context.fillStyle = color;
+        context.fillStyle = theme.labelText;
         context.textBaseline = "middle";
         context.fillText(label, x + 3, y);
       }
 
       context.font = "500 12px system-ui, sans-serif";
-      marker(points[0], "Start", startColor, -1);
+      marker(points[0], "Start", pathColors[0], -1);
       if (count > 1) {
-        marker(points[count - 1], count === path.length ? "End" : "Step " + count, endColor, 1);
+        marker(points[count - 1], count === path.length ? "End" : "Step " + count, pathColors[count - 1], 1);
       }
 
       const axisOrigin = { x: 48, y: height - 44 };
@@ -358,8 +486,8 @@
         const direction = [0, 0, 0];
         direction[index] = 1;
         const tip = project(direction, axisOrigin.x, axisOrigin.y, 23);
-        line(axisOrigin, tip, axisColors[index], 1.3);
-        context.fillStyle = axisColors[index];
+        line(axisOrigin, tip, theme.axes[index], 1.3);
+        context.fillStyle = theme.axes[index];
         context.fillText(axis, tip.x + (tip.x < axisOrigin.x ? -9 : 4), tip.y - 3);
       });
     }
@@ -372,7 +500,7 @@
       byId("step-value").textContent = count;
       byId("endpoint-label").textContent = count === path.length ? "End" : "Current vertex";
       byId("endpoint-coordinate").textContent = coordinate;
-      byId("endpoint-swatch").style.backgroundColor = count === 1 ? startColor : endColor;
+      byId("endpoint-swatch").style.backgroundColor = pathColors[count - 1];
       previous.disabled = count === 1;
       next.disabled = count === path.length;
       draw();
@@ -388,6 +516,9 @@
       yaw = defaultYaw;
       pitch = defaultPitch;
       draw();
+    });
+    themeToggle.addEventListener("click", () => {
+      applyTheme(currentTheme() === "dark" ? "light" : "dark");
     });
     previous.addEventListener("click", () => setStep(count - 1));
     next.addEventListener("click", () => setStep(count + 1));
@@ -418,6 +549,7 @@
     });
 
     byId("start-coordinate").textContent = coordinates(path[0]);
+    applyTheme(currentTheme(), false);
     setStep(path.length);
     new ResizeObserver(draw).observe(canvas);
     window.addEventListener("resize", draw);
