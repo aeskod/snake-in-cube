@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+/snake
+/snake.exe
+/snake.pdb
+/snake.obj
+/snake.o
+/control.json
+/.zig-cache/

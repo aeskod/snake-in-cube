@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>6 × 6 × 6 Snake | Path Viewer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #0a121a;
+      --panel: #111e2a;
+      --line: #294054;
+      --text: #edf5fc;
+      --muted: #aabed1;
+      --start: #57dbc5;
+      --end: #ffb776;
+      --focus: #b7f6ee;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: clamp(1rem, 4vw, 3.5rem);
+      background: var(--background);
+      color: var(--text);
+    }
+    main { max-width: 79rem; margin: 0 auto; }
+    h1, h2, p, dl, dd { margin: 0; }
+    h1 {
+      font-size: clamp(2.2rem, 5vw, 3.75rem);
+      line-height: 1.05;
+      font-weight: 650;
+      letter-spacing: -.055em;
+    }
+    header p {
+      max-width: 54ch;
+      margin-top: .8rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(16.5rem, 19rem);
+      gap: 1rem;
+      align-items: start;
+      margin-top: clamp(1.25rem, 3.2vw, 2.5rem);
+    }
+    .stage, .panel {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      overflow: hidden;
+    }
+    .stage { background: #0e1925; }
+    .stage-top, .stage-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .5rem 1rem;
+      padding: .7rem 1rem;
+    }
+    .stage-top { border-bottom: 1px solid var(--line); }
+    .stage-top h2 { font-size: 1rem; font-weight: 600; }
+    .stage-bottom {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: .825rem;
+      line-height: 1.45;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: clamp(23rem, 58vw, 39rem);
+      background: radial-gradient(ellipse at 52% 48%, #1a2e41, #0b1520 80%);
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas.dragging { cursor: grabbing; }
+    canvas:focus-visible { outline-offset: -4px; }
+    .panel {
+      padding: 1.25rem;
+      background: var(--panel);
+    }
+    .panel h2 {
+      margin-bottom: 1rem;
+      font-size: 1.125rem;
+      font-weight: 650;
+      letter-spacing: -.02em;
+    }
+    label { color: var(--muted); font-size: .9rem; }
+    .range-value {
+      display: block;
+      margin: .2rem 0 .45rem;
+      font-size: 2.15rem;
+      font-weight: 650;
+      line-height: 1.2;
+      letter-spacing: -.04em;
+      font-variant-numeric: tabular-nums;
+    }
+    .range-value span { color: var(--muted); font-size: 1rem; letter-spacing: 0; }
+    input[type="range"] {
+      display: block;
+      width: 100%;
+      height: 2rem;
+      margin: 0 0 .55rem;
+      accent-color: var(--start);
+      cursor: pointer;
+    }
+    .steps { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    button {
+      min-height: 2.5rem;
+      padding: .4rem .65rem;
+      border: 1px solid #496276;
+      border-radius: .5rem;
+      background: #1b3042;
+      color: var(--text);
+      font: inherit;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #27455c; }
+    button:disabled { opacity: .48; cursor: default; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    dl {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: .75rem .5rem;
+      margin-top: 1.25rem;
+      padding-top: 1.15rem;
+      border-top: 1px solid var(--line);
+      font-size: .875rem;
+      font-variant-numeric: tabular-nums;
+    }
+    dt { display: flex; align-items: center; gap: .55rem; color: var(--muted); }
+    dd { font-family: Consolas, "Courier New", monospace; }
+    .swatch { width: .65rem; height: .65rem; flex: none; border-radius: 50%; }
+    .start { background: var(--start); }
+    .end { background: var(--end); }
+    noscript { display: block; padding: 1rem; }
+    @media (max-width: 48rem) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      canvas { height: clamp(20rem, 78vw, 34rem); }
+    }
+    @media (forced-colors: active) {
+      .swatch { border: 1px solid CanvasText; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>6 × 6 × 6 Snake</h1>
+      <p>An induced path through 114 cells. Two occupied cells share a face exactly when they are consecutive along the path.</p>
+    </header>
+
+    <div class="workspace">
+      <section class="stage" aria-labelledby="view-title">
+        <div class="stage-top">
+          <h2 id="view-title">3D view</h2>
+          <button id="reset" type="button">Reset view</button>
+        </div>
+        <canvas id="scene" tabindex="0" aria-label="Rotatable 3D view of the induced path" aria-describedby="view-help">
+          A 3D view of a path in a 6 by 6 by 6 grid. The path controls show the coordinates of each vertex.
+        </canvas>
+        <div class="stage-bottom">
+          <span id="view-help">Drag to rotate. With the view focused, use the arrow keys.</span>
+          <span>Coordinates 0–5 on each axis</span>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="path-title">
+        <h2 id="path-title">Explore the path</h2>
+        <label for="step">Vertices shown</label>
+        <output for="step" class="range-value"><b id="step-value">114</b> <span>/ 114</span></output>
+        <input id="step" type="range" min="1" max="114" value="114">
+        <div class="steps">
+          <button id="previous" type="button">Previous</button>
+          <button id="next" type="button" disabled>Next</button>
+        </div>
+        <dl>
+          <dt><span class="swatch start" aria-hidden="true"></span>Start</dt>
+          <dd id="start-coordinate"></dd>
+          <dt><span class="swatch end" id="endpoint-swatch" aria-hidden="true"></span><span id="endpoint-label">End</span></dt>
+          <dd id="endpoint-coordinate"></dd>
+        </dl>
+      </section>
+    </div>
+    <noscript>Enable JavaScript to interact with the path.</noscript>
+  </main>
+  <script id="path" type="application/json">[
+  [4, 3, 2],
+  [4, 4, 2],
+  [4, 5, 2],
+  [5, 5, 2],
+  [5, 5, 3],
+  [5, 4, 3],
+  [5, 3, 3],
+  [5, 2, 3],
+  [4, 2, 3],
+  [4, 2, 4],
+  [4, 3, 4],
+  [4, 4, 4],
+  [4, 5, 4],
+  [4, 5, 5],
+  [5, 5, 5],
+  [5, 4, 5],
+  [5, 3, 5],
+  [5, 2, 5],
+  [5, 1, 5],
+  [5, 1, 4],
+  [5, 0, 4],
+  [4, 0, 4],
+  [4, 0, 5],
+  [3, 0, 5],
+  [2, 0, 5],
+  [1, 0, 5],
+  [1, 1, 5],
+  [0, 1, 5],
+  [0, 1, 4],
+  [0, 0, 4],
+  [0, 0, 3],
+  [1, 0, 3],
+  [1, 1, 3],
+  [1, 2, 3],
+  [0, 2, 3],
+  [0, 2, 2],
+  [0, 3, 2],
+  [1, 3, 2],
+  [1, 3, 1],
+  [1, 2, 1],
+  [1, 1, 1],
+  [1, 0, 1],
+  [0, 0, 1],
+  [0, 0, 0],
+  [0, 1, 0],
+  [0, 2, 0],
+  [0, 3, 0],
+  [0, 4, 0],
+  [1, 4, 0],
+  [1, 5, 0],
+  [1, 5, 1],
+  [0, 5, 1],
+  [0, 5, 2],
+  [0, 5, 3],
+  [0, 4, 3],
+  [1, 4, 3],
+  [1, 4, 4],
+  [1, 3, 4],
+  [1, 3, 5],
+  [0, 3, 5],
+  [0, 4, 5],
+  [0, 5, 5],
+  [1, 5, 5],
+  [2, 5, 5],
+  [2, 4, 5],
+  [3, 4, 5],
+  [3, 3, 5],
+  [3, 2, 5],
+  [2, 2, 5],
+  [2, 2, 4],
+  [2, 1, 4],
+  [3, 1, 4],
+  [3, 1, 3],
+  [3, 0, 3],
+  [3, 0, 2],
+  [2, 0, 2],
+  [2, 1, 2],
+  [2, 2, 2],
+  [3, 2, 2],
+  [3, 2, 1],
+  [3, 1, 1],
+  [4, 1, 1],
+  [4, 1, 2],
+  [5, 1, 2],
+  [5, 0, 2],
+  [5, 0, 1],
+  [5, 0, 0],
+  [4, 0, 0],
+  [3, 0, 0],
+  [2, 0, 0],
+  [2, 1, 0],
+  [2, 2, 0],
+  [2, 3, 0],
+  [3, 3, 0],
+  [4, 3, 0],
+  [4, 2, 0],
+  [5, 2, 0],
+  [5, 2, 1],
+  [5, 3, 1],
+  [5, 4, 1],
+  [5, 4, 0],
+  [5, 5, 0],
+  [4, 5, 0],
+  [3, 5, 0],
+  [3, 5, 1],
+  [3, 4, 1],
+  [2, 4, 1],
+  [2, 4, 2],
+  [2, 5, 2],
+  [2, 5, 3],
+  [3, 5, 3],
+  [3, 4, 3],
+  [3, 3, 3],
+  [2, 3, 3]
+]</script>
+  <script>
+    "use strict";
+
+    const byId = (id) => document.getElementById(id);
+    const path = JSON.parse(byId("path").textContent);
+    const canvas = byId("scene");
+    const context = canvas.getContext("2d");
+    const slider = byId("step");
+    const previous = byId("previous");
+    const next = byId("next");
+    const startColor = "#57dbc5";
+    const endColor = "#ffb776";
+    const defaultYaw = 0.69;
+    const defaultPitch = 0.43;
+    const axisNames = ["x", "y", "z"];
+    const axisColors = ["#ffac94", "#82e2a8", "#a4c9ff"];
+    let yaw = defaultYaw;
+    let pitch = defaultPitch;
+    let count = path.length;
+    let drag = null;
+
+    const coordinates = (point) => "(" + point.join(", ") + ")";
+    const pathColors = path.map((_, index) => {
+      const fraction = index / (path.length - 1);
+      const hue = Math.round(169 - 141 * fraction);
+      return "hsl(" + hue + " 73% 65%)";
+    });
+
+    function line(from, to, color, width) {
+      context.beginPath();
+      context.moveTo(from.x, from.y);
+      context.lineTo(to.x, to.y);
+      context.strokeStyle = color;
+      context.lineWidth = width;
+      context.stroke();
+    }
+
+    function dot(point, radius, fill, border, borderWidth) {
+      context.beginPath();
+      context.arc(point.x, point.y, radius, 0, Math.PI * 2);
+      context.fillStyle = fill;
+      context.fill();
+      context.strokeStyle = border;
+      context.lineWidth = borderWidth;
+      context.stroke();
+    }
+
+    function draw() {
+      if (!context) return;
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const density = window.devicePixelRatio || 1;
+      const pixelWidth = Math.max(1, Math.round(width * density));
+      const pixelHeight = Math.max(1, Math.round(height * density));
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      context.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+      context.clearRect(0, 0, width, height);
+      context.lineCap = "round";
+      context.lineJoin = "round";
+
+      const scale = Math.min(width * .104, height * .105);
+      const cosYaw = Math.cos(yaw);
+      const sinYaw = Math.sin(yaw);
+      const cosPitch = Math.cos(pitch);
+      const sinPitch = Math.sin(pitch);
+      const normal = [sinYaw * cosPitch, cosYaw * cosPitch, sinPitch];
+      const radius = Math.max(2.2, Math.min(5, scale * .084));
+      const project = ([x, y, z], originX = width / 2, originY = height / 2, unit = scale) => {
+        const horizontalDepth = sinYaw * x + cosYaw * y;
+        return {
+          x: originX + unit * (cosYaw * x - sinYaw * y),
+          y: originY + unit * (sinPitch * horizontalDepth - cosPitch * z),
+          depth: cosPitch * horizontalDepth + sinPitch * z,
+        };
+      };
+
+      // Place the grid on the three far faces to keep the path readable.
+      for (let face = 0; face < 3; face += 1) {
+        const far = normal[face] < 0 ? 3 : -3;
+        const fixed = (face + 1) % 3;
+        const varying = (face + 2) % 3;
+        const opacity = Math.min(1, Math.abs(normal[face]) * 3);
+        for (let i = -3; i <= 3; i += 1) {
+          const a = [0, 0, 0];
+          const b = [0, 0, 0];
+          a[face] = b[face] = far;
+          const border = Math.abs(i) === 3;
+          const alpha = (border ? .32 : .16) * opacity;
+          const color = "rgba(153, 181, 209, " + alpha + ")";
+          a[fixed] = b[fixed] = i;
+          a[varying] = -3;
+          b[varying] = 3;
+          line(project(a), project(b), color, 1);
+          a[varying] = b[varying] = i;
+          a[fixed] = -3;
+          b[fixed] = 3;
+          line(project(a), project(b), color, 1);
+        }
+      }
+
+      // Sort short path segments and vertices from farthest to nearest.
+      const points = path.slice(0, count).map((point) => project(point.map((coordinate) => coordinate - 2.5)));
+      const marks = [];
+      points.forEach((point, index) => {
+        marks.push({ kind: "vertex", from: point, depth: point.depth, color: pathColors[index] });
+        if (index === 0) return;
+        const prior = points[index - 1];
+        marks.push({ kind: "edge", from: prior, to: point, depth: (prior.depth + point.depth) / 2, color: pathColors[index] });
+      });
+      marks.sort((a, b) => a.depth - b.depth || Number(a.kind === "vertex") - Number(b.kind === "vertex"));
+      for (const mark of marks) {
+        if (mark.kind === "edge") {
+          line(mark.from, mark.to, "#0c1721", radius + 2.5);
+          line(mark.from, mark.to, mark.color, Math.max(1.6, radius * .68));
+        } else {
+          dot(mark.from, radius, mark.color, "#0c1721", 1.05);
+        }
+      }
+
+      function marker(point, label, color, side) {
+        const textWidth = context.measureText(label).width;
+        const x = Math.max(7, Math.min(width - textWidth - 15, point.x + (side < 0 ? -textWidth - 26 : 18)));
+        const y = Math.max(15, Math.min(height - 13, point.y + (side < 0 ? -12 : 12)));
+        line(point, { x: x + (side < 0 ? textWidth + 7 : 1), y }, color, 1.2);
+        dot(point, radius + 2.5, color, "#0c1721", 2.3);
+        context.fillStyle = "#0c1721";
+        context.fillRect(x - 3, y - 9, textWidth + 12, 18);
+        context.fillStyle = color;
+        context.textBaseline = "middle";
+        context.fillText(label, x + 3, y);
+      }
+
+      context.font = "600 12px 'Segoe UI', system-ui, sans-serif";
+      marker(points[0], "Start", startColor, -1);
+      if (count > 1) {
+        marker(points[count - 1], count === path.length ? "End" : "Step " + count, endColor, 1);
+      }
+
+      const axisOrigin = { x: 48, y: height - 44 };
+      axisNames.forEach((axis, index) => {
+        const direction = [0, 0, 0];
+        direction[index] = 1;
+        const tip = project(direction, axisOrigin.x, axisOrigin.y, 23);
+        line(axisOrigin, tip, axisColors[index], 1.3);
+        context.fillStyle = axisColors[index];
+        context.fillText(axis, tip.x + (tip.x < axisOrigin.x ? -9 : 4), tip.y - 3);
+      });
+    }
+
+    function setStep(step) {
+      count = Math.max(1, Math.min(path.length, step));
+      slider.value = String(count);
+      const coordinate = coordinates(path[count - 1]);
+      slider.setAttribute("aria-valuetext", count + " of " + path.length + ", vertex " + coordinate);
+      byId("step-value").textContent = count;
+      byId("endpoint-label").textContent = count === path.length ? "End" : "Current vertex";
+      byId("endpoint-coordinate").textContent = coordinate;
+      byId("endpoint-swatch").style.backgroundColor = count === 1 ? startColor : endColor;
+      previous.disabled = count === 1;
+      next.disabled = count === path.length;
+      draw();
+    }
+
+    function rotate(horizontal, vertical) {
+      yaw = (yaw - horizontal) % (2 * Math.PI);
+      pitch = Math.max(-1.42, Math.min(1.42, pitch + vertical));
+      draw();
+    }
+
+    byId("reset").addEventListener("click", () => {
+      yaw = defaultYaw;
+      pitch = defaultPitch;
+      draw();
+    });
+    previous.addEventListener("click", () => setStep(count - 1));
+    next.addEventListener("click", () => setStep(count + 1));
+    slider.addEventListener("input", () => setStep(slider.valueAsNumber));
+    canvas.addEventListener("keydown", (event) => {
+      const turns = { ArrowLeft: [-.09, 0], ArrowRight: [.09, 0], ArrowUp: [0, -.09], ArrowDown: [0, .09] };
+      if (!Object.hasOwn(turns, event.key)) return;
+      event.preventDefault();
+      rotate(...turns[event.key]);
+    });
+    canvas.addEventListener("pointerdown", (event) => {
+      if (drag || event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      canvas.setPointerCapture(drag.id);
+      canvas.classList.add("dragging");
+      canvas.focus();
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (drag?.id !== event.pointerId) return;
+      rotate((event.clientX - drag.x) * .008, (event.clientY - drag.y) * .008);
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+    });
+    canvas.addEventListener("lostpointercapture", (event) => {
+      if (drag?.id !== event.pointerId) return;
+      drag = null;
+      canvas.classList.remove("dragging");
+    });
+
+    byId("start-coordinate").textContent = coordinates(path[0]);
+    setStep(path.length);
+    new ResizeObserver(draw).observe(canvas);
+    window.addEventListener("resize", draw);
+  </script>
+</body>
+</html>
