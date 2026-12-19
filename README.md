@@ -123,7 +123,6 @@ are provided for portability and have not been run on a Unix host.
 
 Roy van Rijn reported a 102-cell example for this grid in his December 2022
 [Mathematics Stack Exchange question](https://math.stackexchange.com/questions/4592420/longest-path-snake-in-2d-and-3d-space).
-He also shared an [interactive view of that example](https://www.royvanrijn.com/polycube/6x6x6.html).
 He described it as a construction whose optimality he had not checked exhaustively.
 
 OpenAI Codex and AI agents contributed to the search, the octant bounds,
