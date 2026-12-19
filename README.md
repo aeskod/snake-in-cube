@@ -5,6 +5,14 @@ The [ordered coordinates](path.json) establish the lower bound. An
 [exhaustive C program](proof/snake.c) excludes 115 vertices. Every longer
 induced path would have an induced prefix on 115 vertices.
 
+## 3D view
+
+![Orthographic 3D view of the 114-vertex path](preview-3d.svg)
+
+[Download the interactive viewer](https://raw.githubusercontent.com/aeskod/snake-6x6x6/main/viewer.html) and open it in a browser to rotate the path and step through it.
+
+## Layer view
+
 ![Six horizontal slices of the 114-vertex induced path](preview.svg)
 
 Each panel is a horizontal layer. Lines connect consecutive vertices in that
