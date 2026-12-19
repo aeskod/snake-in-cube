@@ -3,164 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
-  <title>6 × 6 × 6 Snake | Path Viewer</title>
+  <meta name="color-scheme" content="light">
+  <title>6 × 6 × 6 Grid | Induced Path</title>
   <style>
     :root {
-      color-scheme: dark;
-      --background: #0a121a;
-      --panel: #111e2a;
-      --line: #294054;
-      --text: #edf5fc;
-      --muted: #aabed1;
-      --start: #57dbc5;
-      --end: #ffb776;
-      --focus: #b7f6ee;
-      font-family: "Segoe UI", system-ui, sans-serif;
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #222;
+      background: #fff;
     }
-    *, *::before, *::after { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: clamp(1rem, 4vw, 3.5rem);
-      background: var(--background);
-      color: var(--text);
-    }
-    main { max-width: 79rem; margin: 0 auto; }
-    h1, h2, p, dl, dd { margin: 0; }
-    h1 {
-      font-size: clamp(2.2rem, 5vw, 3.75rem);
-      line-height: 1.05;
-      font-weight: 650;
-      letter-spacing: -.055em;
-    }
-    header p {
-      max-width: 54ch;
-      margin-top: .8rem;
-      color: var(--muted);
-      line-height: 1.55;
-    }
+    body { margin: 1.25rem; }
+    main { max-width: 72rem; margin: 0 auto; }
+    h1 { font-size: 1.65rem; margin: 0 0 .35rem; }
+    h2 { font-size: 1rem; margin: 0; }
+    header p { margin: 0; color: #444; }
     .workspace {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(16.5rem, 19rem);
-      gap: 1rem;
+      grid-template-columns: minmax(0, 1fr) minmax(13rem, 16rem);
+      gap: 1.25rem;
+      margin-top: 1.25rem;
       align-items: start;
-      margin-top: clamp(1.25rem, 3.2vw, 2.5rem);
     }
-    .stage, .panel {
-      min-width: 0;
-      border: 1px solid var(--line);
-      border-radius: 1rem;
-      overflow: hidden;
-    }
-    .stage { background: #0e1925; }
+    .stage { border: 1px solid #b8bcc2; }
     .stage-top, .stage-bottom {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: .5rem 1rem;
-      padding: .7rem 1rem;
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: .5rem 1rem; padding: .55rem .75rem;
     }
-    .stage-top { border-bottom: 1px solid var(--line); }
-    .stage-top h2 { font-size: 1rem; font-weight: 600; }
-    .stage-bottom {
-      border-top: 1px solid var(--line);
-      color: var(--muted);
-      font-size: .825rem;
-      line-height: 1.45;
-    }
+    .stage-top { border-bottom: 1px solid #d8dbe0; }
+    .stage-bottom { border-top: 1px solid #d8dbe0; color: #444; font-size: .85rem; }
     canvas {
-      display: block;
-      width: 100%;
-      height: clamp(23rem, 58vw, 39rem);
-      background: radial-gradient(ellipse at 52% 48%, #1a2e41, #0b1520 80%);
-      cursor: grab;
-      touch-action: none;
+      display: block; width: 100%; height: clamp(19rem, 54vw, 36rem);
+      background: #fff; cursor: grab; touch-action: none;
     }
     canvas.dragging { cursor: grabbing; }
-    canvas:focus-visible { outline-offset: -4px; }
-    .panel {
-      padding: 1.25rem;
-      background: var(--panel);
-    }
-    .panel h2 {
-      margin-bottom: 1rem;
-      font-size: 1.125rem;
-      font-weight: 650;
-      letter-spacing: -.02em;
-    }
-    label { color: var(--muted); font-size: .9rem; }
-    .range-value {
-      display: block;
-      margin: .2rem 0 .45rem;
-      font-size: 2.15rem;
-      font-weight: 650;
-      line-height: 1.2;
-      letter-spacing: -.04em;
-      font-variant-numeric: tabular-nums;
-    }
-    .range-value span { color: var(--muted); font-size: 1rem; letter-spacing: 0; }
-    input[type="range"] {
-      display: block;
-      width: 100%;
-      height: 2rem;
-      margin: 0 0 .55rem;
-      accent-color: var(--start);
-      cursor: pointer;
-    }
-    .steps { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-    button {
-      min-height: 2.5rem;
-      padding: .4rem .65rem;
-      border: 1px solid #496276;
-      border-radius: .5rem;
-      background: #1b3042;
-      color: var(--text);
-      font: inherit;
-      font-size: .85rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover:not(:disabled) { background: #27455c; }
-    button:disabled { opacity: .48; cursor: default; }
-    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    canvas:focus-visible { outline-offset: -3px; }
+    .panel { border: 1px solid #b8bcc2; padding: .8rem; }
+    .panel h2 { margin-bottom: .8rem; }
+    .range-value { display: block; margin: .2rem 0; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; margin: .25rem 0 .6rem; }
+    .steps { display: flex; gap: .4rem; }
     dl {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: center;
-      gap: .75rem .5rem;
-      margin-top: 1.25rem;
-      padding-top: 1.15rem;
-      border-top: 1px solid var(--line);
-      font-size: .875rem;
-      font-variant-numeric: tabular-nums;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem .5rem;
+      margin: 1rem 0 0; padding-top: .7rem; border-top: 1px solid #d8dbe0; font-size: .875rem;
     }
-    dt { display: flex; align-items: center; gap: .55rem; color: var(--muted); }
-    dd { font-family: Consolas, "Courier New", monospace; }
-    .swatch { width: .65rem; height: .65rem; flex: none; border-radius: 50%; }
-    .start { background: var(--start); }
-    .end { background: var(--end); }
-    noscript { display: block; padding: 1rem; }
-    @media (max-width: 48rem) {
-      .workspace { grid-template-columns: minmax(0, 1fr); }
-      canvas { height: clamp(20rem, 78vw, 34rem); }
-    }
-    @media (forced-colors: active) {
-      .swatch { border: 1px solid CanvasText; }
+    dt { display: flex; align-items: center; gap: .4rem; }
+    dd { margin: 0; font-family: ui-monospace, monospace; }
+    .swatch { display: inline-block; flex: 0 0 .5rem; height: .5rem; border-radius: 50%; }
+    .start { background: #373d45; }
+    .end { background: #185b88; }
+    noscript { display: block; padding-top: 1rem; }
+    @media (max-width: 44rem) {
+      body { margin: .75rem; }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+      canvas { height: clamp(18rem, 78vw, 30rem); }
     }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <h1>6 × 6 × 6 Snake</h1>
+      <h1>Induced path in the 6 × 6 × 6 grid</h1>
       <p>An induced path through 114 cells. Two occupied cells share a face exactly when they are consecutive along the path.</p>
     </header>
 
     <div class="workspace">
       <section class="stage" aria-labelledby="view-title">
         <div class="stage-top">
-          <h2 id="view-title">3D view</h2>
+          <h2 id="view-title">Cubic lattice</h2>
           <button id="reset" type="button">Reset view</button>
         </div>
         <canvas id="scene" tabindex="0" aria-label="Rotatable 3D view of the induced path" aria-describedby="view-help">
@@ -173,7 +82,7 @@
       </section>
 
       <section class="panel" aria-labelledby="path-title">
-        <h2 id="path-title">Explore the path</h2>
+        <h2 id="path-title">Path controls</h2>
         <label for="step">Vertices shown</label>
         <output for="step" class="range-value"><b id="step-value">114</b> <span>/ 114</span></output>
         <input id="step" type="range" min="1" max="114" value="114">
@@ -317,23 +226,19 @@
     const slider = byId("step");
     const previous = byId("previous");
     const next = byId("next");
-    const startColor = "#57dbc5";
-    const endColor = "#ffb776";
+    const startColor = "#373d45";
+    const endColor = "#185b88";
     const defaultYaw = 0.69;
     const defaultPitch = 0.43;
     const axisNames = ["x", "y", "z"];
-    const axisColors = ["#ffac94", "#82e2a8", "#a4c9ff"];
+    const axisColors = ["#555", "#555", "#555"];
     let yaw = defaultYaw;
     let pitch = defaultPitch;
     let count = path.length;
     let drag = null;
 
     const coordinates = (point) => "(" + point.join(", ") + ")";
-    const pathColors = path.map((_, index) => {
-      const fraction = index / (path.length - 1);
-      const hue = Math.round(169 - 141 * fraction);
-      return "hsl(" + hue + " 73% 65%)";
-    });
+    const pathColors = path.map(() => "#273746");
 
     function line(from, to, color, width) {
       context.beginPath();
@@ -376,7 +281,7 @@
       const cosPitch = Math.cos(pitch);
       const sinPitch = Math.sin(pitch);
       const normal = [sinYaw * cosPitch, cosYaw * cosPitch, sinPitch];
-      const radius = Math.max(2.2, Math.min(5, scale * .084));
+      const radius = Math.max(2.2, Math.min(4, scale * .071));
       const project = ([x, y, z], originX = width / 2, originY = height / 2, unit = scale) => {
         const horizontalDepth = sinYaw * x + cosYaw * y;
         return {
@@ -397,8 +302,8 @@
           const b = [0, 0, 0];
           a[face] = b[face] = far;
           const border = Math.abs(i) === 3;
-          const alpha = (border ? .32 : .16) * opacity;
-          const color = "rgba(153, 181, 209, " + alpha + ")";
+          const alpha = (border ? .57 : .24) * opacity;
+          const color = "rgba(94, 103, 114, " + alpha + ")";
           a[fixed] = b[fixed] = i;
           a[varying] = -3;
           b[varying] = 3;
@@ -422,10 +327,10 @@
       marks.sort((a, b) => a.depth - b.depth || Number(a.kind === "vertex") - Number(b.kind === "vertex"));
       for (const mark of marks) {
         if (mark.kind === "edge") {
-          line(mark.from, mark.to, "#0c1721", radius + 2.5);
-          line(mark.from, mark.to, mark.color, Math.max(1.6, radius * .68));
+          line(mark.from, mark.to, "#fff", radius + 1.4);
+          line(mark.from, mark.to, mark.color, Math.max(1.5, radius * .62));
         } else {
-          dot(mark.from, radius, mark.color, "#0c1721", 1.05);
+          dot(mark.from, radius * .73, mark.color, "#fff", .8);
         }
       }
 
@@ -434,15 +339,15 @@
         const x = Math.max(7, Math.min(width - textWidth - 15, point.x + (side < 0 ? -textWidth - 26 : 18)));
         const y = Math.max(15, Math.min(height - 13, point.y + (side < 0 ? -12 : 12)));
         line(point, { x: x + (side < 0 ? textWidth + 7 : 1), y }, color, 1.2);
-        dot(point, radius + 2.5, color, "#0c1721", 2.3);
-        context.fillStyle = "#0c1721";
+        dot(point, radius + 2, "#fff", color, 2);
+        context.fillStyle = "#fff";
         context.fillRect(x - 3, y - 9, textWidth + 12, 18);
         context.fillStyle = color;
         context.textBaseline = "middle";
         context.fillText(label, x + 3, y);
       }
 
-      context.font = "600 12px 'Segoe UI', system-ui, sans-serif";
+      context.font = "500 12px system-ui, sans-serif";
       marker(points[0], "Start", startColor, -1);
       if (count > 1) {
         marker(points[count - 1], count === path.length ? "End" : "Step " + count, endColor, 1);

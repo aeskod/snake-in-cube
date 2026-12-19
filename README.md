@@ -5,7 +5,11 @@ The [ordered coordinates](path.json) establish the lower bound. An
 [exhaustive C program](proof/snake.c) excludes 115 vertices. Every longer
 induced path would have an induced prefix on 115 vertices.
 
-![The 114-vertex path in the cubic grid](preview.svg)
+![Six horizontal slices of the 114-vertex induced path](preview.svg)
+
+Each panel is a horizontal layer. Lines connect consecutive vertices in that
+layer; triangles indicate a connection to the layer above or below. See
+[viewer.html](viewer.html) for an offline rotatable 3D view.
 
 ## What counts as a snake?
 
